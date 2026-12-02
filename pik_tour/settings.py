@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-8$1ikf+yen-$nr+k_y2hgm=juj@vnp313_v+n-a14zcwazodhb
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['piktour.onrender.com']
 
 
 # Application definition
