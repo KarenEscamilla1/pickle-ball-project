@@ -1,0 +1,103 @@
+{% extends "mainapp/base.html" %}
+{% block page_header %}
+<div class="hero">
+    <h1>Pickleball <span>Tournaments</span></h1>
+    <p>Make your own tournaments, and keep a list of the games you're hosting.</p>
+</div>
+{% endblock page_header %}
+
+{% block content %}
+
+<!-- quick numbers -->
+<div class="stats">
+    <div class="card">
+        <span class="icon-tile"><i class="bi bi-trophy-fill"></i></span>
+        <div>
+            <div class="stat-value">{{ tournaments|length }}</div>
+            <div class="stat-label">Tournaments</div>
+        </div>
+    </div>
+    <div class="card">
+        <span class="icon-tile"><i class="bi bi-calendar-event-fill"></i></span>
+        <div>
+            <div class="stat-value">{{ upcoming|length }}</div>
+            <div class="stat-label">Upcoming games</div>
+        </div>
+    </div>
+</div>
+
+<!-- all the tournaments that have been added -->
+<div class="card">
+    <div class="card-header">
+        <h2><i class="bi bi-grid-fill"></i>Tournaments</h2>
+        <a class="btn" href="{% url 'MainApp:new_tournament' %}"><i class="bi bi-plus-circle-fill"></i>New tournament</a>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <tr>
+                <th>Tournament</th>
+                <th>Dates</th>
+                <th>Divisions</th>
+                <th>Players</th>
+            </tr>
+            {% for tournament in tournaments %}
+            <tr>
+                <td><a href="{% url 'MainApp:tournament' tournament.id %}">{{ tournament }}</a></td>
+                <td class="muted">{{ tournament.start_date|date:"M j" }} to {{ tournament.end_date|date:"M j, Y" }}</td>
+                <td>{{ tournament.division_set.count }}</td>
+                <td>{{ tournament.player_set.count }} <span class="muted">of {{ tournament.no_of_players }}</span></td>
+            </tr>
+            {% empty %} <!-- if the list is empty then display message-->
+            <tr>
+                <td colspan="4" class="empty">No tournaments have been added yet.</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+</div>
+
+<!-- games that haven't been played yet, in the time picked from the dropdown -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2><i class="bi bi-calendar-event-fill"></i>Upcoming games</h2>
+            <p class="subtitle">{{ today|date:"D, M j" }} to {{ last_day|date:"D, M j" }}</p>
+        </div>
+        <form class="inline-form" action="{% url 'MainApp:index' %}" method="get">
+            <select name="days" onchange="this.form.submit()">
+                {% for value, label in day_choices.items %}
+                <option value="{{ value }}" {% if value == days %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <button class="btn btn-ghost">Show</button>
+        </form>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <tr>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Court</th>
+                <th>Match</th>
+                <th>Division</th>
+                <th>Tournament</th>
+            </tr>
+            {% for game in upcoming %}
+            <tr>
+                <td class="muted">{{ game.play_date|date:"D, M j" }}</td>
+                <td class="muted">{{ game.start_time|date:"g:i A" }}</td>
+                <td><span class="badge plain">Court {{ game.court }}</span></td>
+                <td><a href="{% url 'MainApp:edit_game' game.id %}">{{ game.team1 }} vs {{ game.team2 }}</a></td>
+                <td>{{ game.division }} <span class="badge">{{ game.division.get_game_type_display }}</span></td>
+                <td><a href="{% url 'MainApp:board' game.division.tournament.id %}">{{ game.division.tournament }}</a></td>
+            </tr>
+            {% empty %} <!-- if the list is empty then display message-->
+            <tr>
+                <td colspan="6" class="empty">No games scheduled in this time.</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+</div>
+
+{% endblock content %}

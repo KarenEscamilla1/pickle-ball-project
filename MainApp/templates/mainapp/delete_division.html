@@ -1,0 +1,39 @@
+{% extends "mainapp/base.html" %}
+
+{% block page_header %}
+<div class="page-header">
+    <span class="icon-tile large"><i class="bi bi-trash3-fill"></i></span>
+    <div class="titles">
+        <h1>Delete division</h1>
+        <p class="subtitle">{{ division }} · {{ tournament }}</p>
+    </div>
+</div>
+{% endblock page_header %}
+
+{% block content%}
+<div class="card form-card">
+    <div class="notice danger">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        Are you sure you want to delete the {{ division }} division? This can't be undone.
+    </div>
+
+    {% if players %}
+    <p class="muted">These players will also be deleted:</p>
+    <ul class="list">
+        {% for player in players %}
+        <li><span class="name">{{ player }}</span></li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">This division has no players.</p>
+    {% endif %}
+
+    <form action="{% url 'MainApp:delete_division' division.id %}" method="post">
+        {% csrf_token %}
+        <div class="btn-row">
+            <button class="btn btn-danger" name="submit"><i class="bi bi-trash3-fill"></i>Yes, delete it</button>
+            <a class="btn btn-ghost" href="{% url 'MainApp:tournament' tournament.id %}">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock content %}

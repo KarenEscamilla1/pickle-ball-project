@@ -1,0 +1,58 @@
+{% extends "mainapp/base.html" %}
+<!-- displays games in a division -->
+
+{% block page_header %}
+<div class="page-header">
+    <span class="icon-tile large"><i class="bi bi-play-circle-fill"></i></span>
+    <div class="titles">
+        <h1>{{ division }}</h1>
+        <p class="subtitle">{{ tournament }} · {{ division.get_game_type_display }} · {{ division.get_schedule_type_display }}</p>
+    </div>
+    <a class="btn btn-ghost" href="{% url 'MainApp:tournament' tournament.id %}"><i class="bi bi-arrow-left-circle-fill"></i>Back</a>
+</div>
+{% endblock page_header %}
+
+{% block content %}
+
+{% if leftover %}
+<div class="notice"><i class="bi bi-person-fill-exclamation"></i>{{ leftover.0 }} is waiting for a partner.</div>
+{% endif %}
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="table">
+            <tr>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Court</th>
+                {% if division.schedule_type == 'elim' %}<th>Round</th>{% endif %}
+                <th>Match</th>
+                <th>Score</th>
+                <th></th>
+            </tr>
+            {% for game in games %}
+            <tr>
+                <td class="muted">{{ game.play_date|date:"D, M j" }}</td>
+                <td class="muted">{{ game.start_time|date:"g:i A" }}</td>
+                <td><span class="badge">Court {{ game.court }}</span></td>
+                {% if division.schedule_type == 'elim' %}<td>{{ game.round_number }}</td>{% endif %}
+                <td>{{ game.team1 }} <span class="muted">vs</span> {{ game.team2 }}</td>
+                <td>
+                    {% if game.team1_score is None or game.team2_score is None %}
+                    <span class="muted">-</span>
+                    {% else %}
+                    {{ game.team1_score }} - {{ game.team2_score }}
+                    {% endif %}
+                </td>
+                <td><a class="icon-link" href="{% url 'MainApp:edit_game' game.id %}"><i class="bi bi-pencil-fill"></i>Edit</a></td>
+            </tr>
+            {% empty %} <!-- if the list is empty then display message-->
+            <tr>
+                <td colspan="7" class="empty">No games yet. This division needs at least two teams.</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+</div>
+
+{% endblock content %}

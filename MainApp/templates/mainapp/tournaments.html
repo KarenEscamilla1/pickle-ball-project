@@ -1,0 +1,36 @@
+{% extends "mainapp/base.html" %}
+
+{% block page_header %}
+<div class="page-header">
+    <span class="icon-tile large"><i class="bi bi-grid-fill"></i></span>
+    <div class="titles">
+        <h1>Tournaments</h1>
+        <p class="subtitle">Every tournament you've added.</p>
+    </div>
+    <a class="btn" href="{% url 'MainApp:new_tournament' %}"><i class="bi bi-plus-circle-fill"></i>New tournament</a>
+</div>
+{% endblock page_header %}
+
+{% block content %}
+
+<div class="card">
+    <ul class="list">
+        <!-- for loop to loop through each tournament
+           NOTE: not like python, needs a endfor -->
+        {% for tournament in tournaments %}
+        <li>
+            <!-- To print a variable in a template, wrap the
+                variable name in double braces. -->
+            <a class="name" href="{% url 'MainApp:tournament' tournament.id %}">{{ tournament.tournament_name }}</a>
+            <span class="details muted">
+                <i class="bi bi-calendar-event-fill"></i>
+                {{ tournament.start_date|date:"M j" }} to {{ tournament.end_date|date:"M j, Y" }}
+            </span>
+        </li>
+        {% empty %} <!-- if the list is empty then display message-->
+        <li class="empty">No tournaments have been added yet.</li>
+        {% endfor %}
+    </ul>
+</div>
+
+{% endblock content %}

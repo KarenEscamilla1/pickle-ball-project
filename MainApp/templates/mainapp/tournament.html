@@ -1,0 +1,98 @@
+{% extends "mainapp/base.html" %}
+
+{% block page_header %}
+<div class="page-header">
+    <span class="icon-tile large"><i class="bi bi-trophy-fill"></i></span>
+    <div class="titles">
+        <h1>{{ tournament }}</h1>
+        <p class="subtitle">{{ tournament.start_date|date:"M j, Y" }} to {{ tournament.end_date|date:"M j, Y" }}</p>
+    </div>
+    <div class="btn-row">
+        <a class="btn btn-ghost" href="{% url 'MainApp:edit_tournament' tournament.id %}"><i
+                class="bi bi-pencil-fill"></i>Edit</a>
+        <a class="btn" href="{% url 'MainApp:board' tournament.id %}"><i class="bi bi-diagram-3-fill"></i>Game board</a>
+    </div>
+</div>
+{% endblock page_header %}
+
+{% block content %}
+
+<div class="grid-2">
+
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="bi bi-layers-fill"></i>Divisions</h2>
+            <a class="btn btn-ghost" href="{% url 'MainApp:new_division' tournament.id %}"><i
+                    class="bi bi-plus-circle-fill"></i>Add</a>
+        </div>
+        <ul class="list">
+            {% for division in divisions %}
+            <li>
+                <div>
+                    <div class="name">{{ division }}</div>
+                    <div class="details">
+                        <span class="badge">{{ division.get_game_type_display }}</span>
+                        <span class="badge plain">{{ division.get_schedule_type_display }}</span>
+                    </div>
+                </div>
+                <div class="actions">
+                    <a class="icon-link" href="{% url 'MainApp:games' division.id %}"><i
+                            class="bi bi-play-circle-fill"></i>Games</a>
+                    <a class="icon-link" href="{% url 'MainApp:edit_division' division.id %}"><i
+                            class="bi bi-pencil-fill"></i>Edit</a>
+                    <a class="icon-link danger" href="{% url 'MainApp:delete_division' division.id %}"><i
+                            class="bi bi-trash3-fill"></i>Delete</a>
+                </div>
+            </li>
+            {% empty %} <!-- if the list is empty then display message-->
+            <li class="empty">There are no divisions for this tournament yet.</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="bi bi-people-fill"></i>Players <span class="muted">{{ players| length }} of
+                    {{tournament.no_of_players}}</span></h2>
+            <!-- only show the button if there is still room -->
+            {% if players|length < tournament.no_of_players %} <a class="btn btn-ghost"
+                href="{% url 'MainApp:new_player' tournament.id %}"><i class="bi bi-person-plus-fill"></i>Add</a>
+                {% else %}
+                <span class="badge"><i class="bi bi-check-circle-fill"></i>Full</span>
+                {% endif %}
+        </div>
+        <ul class="list">
+            {% for player in players %}
+            <li>
+                <span class="name">{{ player }}</span>
+                <span class="badge plain">{{ player.division }}</span>
+            </li>
+            {% empty %} <!-- if the list is empty then display message-->
+            <li class="empty">There are no players for this tournament yet.</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+
+
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="bi bi-grid-3x2-gap-fill"></i>Courts <span class="muted">{{ tournament.no_of_courts }}</span></h2>
+            <a class="btn btn-ghost" href="{% url 'MainApp:board' tournament.id %}"><i
+                    class="bi bi-diagram-3-fill"></i>Schedule</a>
+        </div>
+        <ul class="list">
+            {% for court in courts %}
+            <li>
+                <span class="name">Court {{ court.number }}</span>
+                <span class="badge plain">{{ court.games }} game{{ court.games|pluralize }}</span>
+            </li>
+            {% empty %} <!-- if the list is empty then display message-->
+            <li class="empty">This tournament has no courts. Edit the tournament to add some.</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+</div>
+
+{% endblock content %}
