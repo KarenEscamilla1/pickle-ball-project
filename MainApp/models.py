@@ -14,9 +14,27 @@ class Tournament (models.Model):
     end_date = models.DateTimeField(default=one_week_from_now)
     no_of_players = models.PositiveIntegerField(default=8)
     no_of_courts = models.PositiveBigIntegerField(default=4)
-    
+    # the admin (host) who made the tournament
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
+
     def __str__(self):
         return self.tournament_name
+
+class Profile (models.Model):
+    # extra info for each account: admins (hosts) can make their own tournaments
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    is_host = models.BooleanField(default=False)
+
+    def __str__(self):
+        return self.user.email
+
+class Invite (models.Model):
+    # an email the host invited; that person can see the tournament once they log in
+    tournament = models.ForeignKey(Tournament, on_delete=models.CASCADE)
+    email = models.EmailField()
+
+    def __str__(self):
+        return self.email
 
 # every new tournament starts with these divisions
 DEFAULT_DIVISIONS = ['Beginner', 'Intermediate', 'Advanced']

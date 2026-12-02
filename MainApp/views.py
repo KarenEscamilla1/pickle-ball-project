@@ -2,6 +2,9 @@ from django.shortcuts import render, redirect
 from MainApp.models import *
 from .forms import *
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth import login
+from django.contrib.auth.models import User
+from django.db.models import Q
 from django.http import Http404
 from itertools import combinations
 from django.utils import timezone
@@ -9,9 +12,50 @@ from datetime import timedelta, datetime
 
 GAME_MINUTES = 30   # how long one game takes on a court
 
-# Create your views here.
+# ---------- accounts ----------
+
+def signup(request):
+    if request.method != 'POST':
+        form = SignupForm()
+
+    else:
+        form = SignupForm(data=request.POST)
+        if form.is_valid():
+            email = form.cleaned_data['email']
+            # the email is used as the username
+            user = User.objects.create_user(username=email, email=email,
+                password=form.cleaned_data['password1'])
+            Profile.objects.create(user=user, is_host=(form.cleaned_data['account_type'] == 'host'))
+            login(request, user)
+            return redirect ('MainApp:index')
+    context = {'form':form}
+    return render(request, 'registration/signup.html', context)
+
+def is_host(user):
+    # True if this account is an admin who can host tournaments
+    return hasattr(user, 'profile') and user.profile.is_host
+
+def visible_tournaments(user):
+    # the tournaments this user hosts, plus the ones they were invited to
+    return Tournament.objects.filter(Q(owner=user) | Q(invite__email=user.email)).distinct()
+
+def get_tournament(request, tournament_id):
+    # a tournament the user is allowed to see, or a 404 page
+    try:
+        return visible_tournaments(request.user).get(id=tournament_id)
+    except Tournament.DoesNotExist:
+        raise Http404
+
+def check_owner(request, tournament):
+    # only the admin who made the tournament can change it
+    if tournament.owner != request.user:
+        raise Http404
+
+# ---------- pages ----------
+
+@login_required
 def index(request):
-    tournaments = Tournament.objects.order_by('start_date')
+    tournaments = visible_tournaments(request.user).order_by('start_date')
 
     # how many days of games to show (picked from the dropdown, 3 by default)
     day_choices = {'3':'Next 3 days', '5':'Next 5 days', '7':'Next week'}
@@ -38,12 +82,13 @@ def index(request):
     # show the games in time order
     upcoming.sort(key=lambda game: game.start_time)
 
-    context = {'tournaments':tournaments, 'upcoming':upcoming,
+    context = {'tournaments':tournaments, 'upcoming':upcoming, 'is_host':is_host(request.user),
         'days':days, 'day_choices':day_choices, 'today':today, 'last_day':last_day}
     return render(request, 'mainapp/index.html', context)
 
+@login_required
 def tournament(request, tournament_id):
-    tournament = Tournament.objects.get(id=tournament_id)
+    tournament = get_tournament(request, tournament_id)
     divisions = tournament.division_set.all()
     players = tournament.player_set.all()
     # count how many games are played on each court
@@ -55,25 +100,54 @@ def tournament(request, tournament_id):
             if court == number:
                 count += 1
         courts.append({'number':number, 'games':count})
-    context = {'tournament':tournament, 'divisions':divisions, 'players':players, 'courts':courts}
+    is_owner = tournament.owner == request.user
+    invites = tournament.invite_set.order_by('email')
+    context = {'tournament':tournament, 'divisions':divisions, 'players':players, 'courts':courts,
+        'is_owner':is_owner, 'invites':invites, 'invite_form':InviteForm()}
     return render(request, 'mainapp/tournament.html', context)
 
+@login_required
 def tournaments(request):
-    tournaments = Tournament.objects.order_by('start_date')
-    #if tournament.owner != request.user:
-        #raise Http404
-    context = {'tournaments':tournaments}
+    # only the tournaments this user hosts or was invited to
+    tournaments = visible_tournaments(request.user).order_by('start_date')
+    context = {'tournaments':tournaments, 'is_host':is_host(request.user)}
     return render (request, 'mainapp/tournaments.html', context)
 
+@login_required
+def new_invite(request, tournament_id):
+    tournament = get_tournament(request, tournament_id)
+    check_owner(request, tournament)
+    if request.method == 'POST':
+        form = InviteForm(data=request.POST)
+        if form.is_valid():
+            email = form.cleaned_data['email'].lower()
+            # don't invite the same email twice
+            if not tournament.invite_set.filter(email=email).exists():
+                Invite.objects.create(tournament=tournament, email=email)
+    return redirect ('MainApp:tournament', tournament_id=tournament_id)
+
+@login_required
+def delete_invite(request, invite_id):
+    invite = Invite.objects.get(id=invite_id)
+    tournament = invite.tournament
+    check_owner(request, tournament)
+    if request.method == 'POST':
+        invite.delete()
+    return redirect ('MainApp:tournament', tournament_id=tournament.id)
+
+@login_required
 def new_tournament(request):
-    if request.method != 'POST': 
+    # only admins can host tournaments
+    if not is_host(request.user):
+        raise Http404
+    if request.method != 'POST':
         form = TournamentForm()
 
     else:
         form = TournamentForm(data=request.POST)
         if form.is_valid():
             new_tournament = form.save(commit=False)
-            # new_tournament.owner = request.user
+            new_tournament.owner = request.user
             new_tournament.save()
             # give every new tournament the default divisions
             for name in DEFAULT_DIVISIONS:
@@ -82,8 +156,10 @@ def new_tournament(request):
     context = {'form':form}
     return render(request, 'mainapp/new_tournament.html', context)
 
+@login_required
 def new_division(request, tournament_id):
-    tournament = Tournament.objects.get(id=tournament_id)
+    tournament = get_tournament(request, tournament_id)
+    check_owner(request, tournament)
     if request.method != 'POST':
         form = DivisionForm()
 
@@ -97,8 +173,10 @@ def new_division(request, tournament_id):
     context = {'tournament':tournament, 'form':form}
     return render(request, 'mainapp/new_division.html', context)
 
+@login_required
 def new_player(request, tournament_id):
-    tournament = Tournament.objects.get(id=tournament_id)
+    tournament = get_tournament(request, tournament_id)
+    check_owner(request, tournament)
     # stop adding players once the tournament is full
     if tournament.player_set.count() >= tournament.no_of_players:
         return redirect ('MainApp:tournament', tournament_id=tournament_id)
@@ -120,8 +198,10 @@ def new_player(request, tournament_id):
     context = {'tournament':tournament, 'form':form}
     return render(request, 'mainapp/new_player.html', context)
 
+@login_required
 def edit_tournament(request, tournament_id):
-    tournament = Tournament.objects.get(id=tournament_id)
+    tournament = get_tournament(request, tournament_id)
+    check_owner(request, tournament)
     if request.method != 'POST':
         # fill the form with the tournament's current info
         form = TournamentForm(instance=tournament)
@@ -138,9 +218,11 @@ def edit_tournament(request, tournament_id):
     context = {'tournament':tournament, 'form':form}
     return render(request, 'mainapp/edit_tournament.html', context)
 
+@login_required
 def edit_division(request, division_id):
     division = Division.objects.get(id=division_id)
     tournament = division.tournament
+    check_owner(request, tournament)
     if request.method != 'POST':
         # fill the form with the division's current info
         form = DivisionForm(instance=division)
@@ -153,9 +235,11 @@ def edit_division(request, division_id):
     context = {'division':division, 'tournament':tournament, 'form':form}
     return render(request, 'mainapp/edit_division.html', context)
 
+@login_required
 def delete_division(request, division_id):
     division = Division.objects.get(id=division_id)
     tournament = division.tournament
+    check_owner(request, tournament)
     if request.method == 'POST':
         # deleting the division also deletes its players (on_delete=CASCADE)
         division.delete()
@@ -221,9 +305,11 @@ def update_games(division):
         if key not in existing:
             Game.objects.create(division=division, round_number=key[0], team1=key[1], team2=key[2])
 
+@login_required
 def games(request, division_id):
     division = Division.objects.get(id=division_id)
-    tournament = division.tournament
+    # make sure this user can see the tournament
+    tournament = get_tournament(request, division.tournament.id)
     # courts are shared by every division, so bring all of them up to date
     for each_division in tournament.division_set.all():
         update_games(each_division)
@@ -231,13 +317,16 @@ def games(request, division_id):
     games = list(division.game_set.order_by('round_number', 'id'))
     add_play_dates(division, games)
     add_courts(court_schedule(tournament), games)
-    context = {'division':division, 'tournament':division.tournament, 'games':games, 'leftover':leftover}
+    context = {'division':division, 'tournament':tournament, 'games':games, 'leftover':leftover,
+        'is_owner':tournament.owner == request.user}
     return render(request, 'mainapp/games.html', context)
 
+@login_required
 def edit_game(request, game_id):
     game = Game.objects.get(id=game_id)
     division = game.division
     tournament = division.tournament
+    check_owner(request, tournament)
     # find the date this game would have if the user doesn't pick one
     games = list(division.game_set.order_by('round_number', 'id'))
     add_play_dates(division, games)
@@ -381,8 +470,9 @@ def make_bracket(tournament, division, teams):
         count = (count + 1) // 2
     return rounds
 
+@login_required
 def board(request, tournament_id):
-    tournament = Tournament.objects.get(id=tournament_id)
+    tournament = get_tournament(request, tournament_id)
     boards = []
     for division in tournament.division_set.all():
         update_games(division)
@@ -401,5 +491,5 @@ def board(request, tournament_id):
             for each_round in rounds:
                 add_courts(schedule, each_round['games'])
             boards.append({'division':division, 'games':None, 'rounds':rounds})
-    context = {'tournament':tournament, 'boards':boards}
+    context = {'tournament':tournament, 'boards':boards, 'is_owner':tournament.owner == request.user}
     return render(request, 'mainapp/board.html', context)

@@ -1,0 +1,21 @@
+{% extends "mainapp/base.html" %}
+
+{% block content %}
+<div class="auth">
+    <div class="card auth-card">
+        <span class="icon-tile large"><i class="bi bi-person-plus-fill"></i></span>
+        <h1>Sign up</h1>
+        <p class="subtitle">Players see the tournaments they're invited to. Admins host their own.</p>
+
+        <form action="{% url 'MainApp:signup' %}" method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button class="btn btn-block" name="submit"><i class="bi bi-person-plus-fill"></i>Create account</button>
+        </form>
+
+        <p class="muted auth-switch">
+            Already have an account? <a href="{% url 'MainApp:login' %}">Log in</a>
+        </p>
+    </div>
+</div>
+{% endblock content %}

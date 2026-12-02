@@ -126,3 +126,7 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+# accounts: where to send people to log in, and where to go after logging in
+LOGIN_URL = 'MainApp:login'
+LOGIN_REDIRECT_URL = 'MainApp:index'

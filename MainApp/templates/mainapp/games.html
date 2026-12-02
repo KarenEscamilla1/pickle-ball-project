@@ -44,7 +44,7 @@
                     {{ game.team1_score }} - {{ game.team2_score }}
                     {% endif %}
                 </td>
-                <td><a class="icon-link" href="{% url 'MainApp:edit_game' game.id %}"><i class="bi bi-pencil-fill"></i>Edit</a></td>
+                <td>{% if is_owner %}<a class="icon-link" href="{% url 'MainApp:edit_game' game.id %}"><i class="bi bi-pencil-fill"></i>Edit</a>{% endif %}</td>
             </tr>
             {% empty %} <!-- if the list is empty then display message-->
             <tr>

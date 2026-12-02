@@ -19,15 +19,36 @@
         </a>
         <!-- the link for the page you're on gets the "active" class -->
         <div class="nav-links">
+            {% if user.is_authenticated %}
             <a href="{% url 'MainApp:index' %}" {% if request.resolver_match.url_name == 'index' %}class="active"{% endif %}>
                 <i class="bi bi-house-door-fill"></i><span class="label">Home</span>
             </a>
             <a href="{% url 'MainApp:tournaments' %}" {% if request.resolver_match.url_name == 'tournaments' %}class="active"{% endif %}>
                 <i class="bi bi-grid-fill"></i><span class="label">Tournaments</span>
             </a>
+            <!-- only admins can host tournaments -->
+            {% if user.profile.is_host %}
             <a href="{% url 'MainApp:new_tournament' %}" {% if request.resolver_match.url_name == 'new_tournament' %}class="active"{% endif %}>
                 <i class="bi bi-plus-circle-fill"></i><span class="label">New tournament</span>
             </a>
+            {% endif %}
+            <span class="nav-user" title="{{ user.email }}">
+                <i class="bi bi-person-circle"></i>
+                <span class="label">{{ user.email }}{% if user.profile.is_host %} <span class="badge">Admin</span>{% endif %}</span>
+            </span>
+            <!-- logging out has to be a POST form in Django -->
+            <form action="{% url 'MainApp:logout' %}" method="post">
+                {% csrf_token %}
+                <button class="nav-button"><i class="bi bi-box-arrow-right"></i><span class="label">Log out</span></button>
+            </form>
+            {% else %}
+            <a href="{% url 'MainApp:login' %}" {% if request.resolver_match.url_name == 'login' %}class="active"{% endif %}>
+                <i class="bi bi-box-arrow-in-right"></i><span class="label">Log in</span>
+            </a>
+            <a href="{% url 'MainApp:signup' %}" {% if request.resolver_match.url_name == 'signup' %}class="active"{% endif %}>
+                <i class="bi bi-person-plus-fill"></i><span class="label">Sign up</span>
+            </a>
+            {% endif %}
         </div>
     </div>
 </nav>

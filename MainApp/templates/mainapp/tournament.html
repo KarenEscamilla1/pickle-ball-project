@@ -5,11 +5,17 @@
     <span class="icon-tile large"><i class="bi bi-trophy-fill"></i></span>
     <div class="titles">
         <h1>{{ tournament }}</h1>
-        <p class="subtitle">{{ tournament.start_date|date:"M j, Y" }} to {{ tournament.end_date|date:"M j, Y" }}</p>
+        <p class="subtitle">
+            {{ tournament.start_date|date:"M j, Y" }} to {{ tournament.end_date|date:"M j, Y" }}
+            {% if not is_owner %} · hosted by {{ tournament.owner.email }}{% endif %}
+        </p>
     </div>
     <div class="btn-row">
+        <!-- only the host can change the tournament -->
+        {% if is_owner %}
         <a class="btn btn-ghost" href="{% url 'MainApp:edit_tournament' tournament.id %}"><i
                 class="bi bi-pencil-fill"></i>Edit</a>
+        {% endif %}
         <a class="btn" href="{% url 'MainApp:board' tournament.id %}"><i class="bi bi-diagram-3-fill"></i>Game board</a>
     </div>
 </div>
@@ -22,8 +28,10 @@
     <div class="card">
         <div class="card-header">
             <h2><i class="bi bi-layers-fill"></i>Divisions</h2>
+            {% if is_owner %}
             <a class="btn btn-ghost" href="{% url 'MainApp:new_division' tournament.id %}"><i
                     class="bi bi-plus-circle-fill"></i>Add</a>
+            {% endif %}
         </div>
         <ul class="list">
             {% for division in divisions %}
@@ -38,10 +46,12 @@
                 <div class="actions">
                     <a class="icon-link" href="{% url 'MainApp:games' division.id %}"><i
                             class="bi bi-play-circle-fill"></i>Games</a>
+                    {% if is_owner %}
                     <a class="icon-link" href="{% url 'MainApp:edit_division' division.id %}"><i
                             class="bi bi-pencil-fill"></i>Edit</a>
                     <a class="icon-link danger" href="{% url 'MainApp:delete_division' division.id %}"><i
                             class="bi bi-trash3-fill"></i>Delete</a>
+                    {% endif %}
                 </div>
             </li>
             {% empty %} <!-- if the list is empty then display message-->
@@ -54,12 +64,13 @@
         <div class="card-header">
             <h2><i class="bi bi-people-fill"></i>Players <span class="muted">{{ players| length }} of
                     {{tournament.no_of_players}}</span></h2>
-            <!-- only show the button if there is still room -->
-            {% if players|length < tournament.no_of_players %} <a class="btn btn-ghost"
-                href="{% url 'MainApp:new_player' tournament.id %}"><i class="bi bi-person-plus-fill"></i>Add</a>
-                {% else %}
-                <span class="badge"><i class="bi bi-check-circle-fill"></i>Full</span>
-                {% endif %}
+            <!-- only show the button if there is still room (and to the host) -->
+            {% if players|length >= tournament.no_of_players %}
+            <span class="badge"><i class="bi bi-check-circle-fill"></i>Full</span>
+            {% elif is_owner %}
+            <a class="btn btn-ghost" href="{% url 'MainApp:new_player' tournament.id %}"><i
+                    class="bi bi-person-plus-fill"></i>Add</a>
+            {% endif %}
         </div>
         <ul class="list">
             {% for player in players %}
@@ -92,6 +103,33 @@
             {% endfor %}
         </ul>
     </div>
+
+    <!-- only the host sees who is invited -->
+    {% if is_owner %}
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="bi bi-envelope-fill"></i>Invited <span class="muted">{{ invites|length }}</span></h2>
+        </div>
+        <form class="inline-form invite-form" action="{% url 'MainApp:new_invite' tournament.id %}" method="post">
+            {% csrf_token %}
+            <input type="email" name="email" placeholder="name@email.com" required>
+            <button class="btn" name="submit"><i class="bi bi-send-fill"></i>Invite</button>
+        </form>
+        <ul class="list">
+            {% for invite in invites %}
+            <li>
+                <span class="name">{{ invite.email }}</span>
+                <form action="{% url 'MainApp:delete_invite' invite.id %}" method="post">
+                    {% csrf_token %}
+                    <button class="icon-link danger nav-button"><i class="bi bi-x-circle-fill"></i>Remove</button>
+                </form>
+            </li>
+            {% empty %} <!-- if the list is empty then display message-->
+            <li class="empty">Nobody is invited yet. Invited people can see this tournament when they log in.</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
 
 </div>
 

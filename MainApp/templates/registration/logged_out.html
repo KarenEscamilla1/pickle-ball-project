@@ -1,0 +1,12 @@
+{% extends "mainapp/base.html" %}
+
+{% block content %}
+<div class="auth">
+    <div class="card auth-card">
+        <span class="icon-tile large"><i class="bi bi-box-arrow-right"></i></span>
+        <h1>Logged out</h1>
+        <p class="subtitle">You've been logged out. See you on the court!</p>
+        <a class="btn btn-block" href="{% url 'MainApp:login' %}"><i class="bi bi-box-arrow-in-right"></i>Log in again</a>
+    </div>
+</div>
+{% endblock content %}

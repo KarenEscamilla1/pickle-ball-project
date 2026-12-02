@@ -30,7 +30,9 @@
 <div class="card">
     <div class="card-header">
         <h2><i class="bi bi-grid-fill"></i>Tournaments</h2>
+        {% if is_host %}
         <a class="btn" href="{% url 'MainApp:new_tournament' %}"><i class="bi bi-plus-circle-fill"></i>New tournament</a>
+        {% endif %}
     </div>
     <div class="table-wrap">
         <table class="table">
@@ -87,7 +89,14 @@
                 <td class="muted">{{ game.play_date|date:"D, M j" }}</td>
                 <td class="muted">{{ game.start_time|date:"g:i A" }}</td>
                 <td><span class="badge plain">Court {{ game.court }}</span></td>
-                <td><a href="{% url 'MainApp:edit_game' game.id %}">{{ game.team1 }} vs {{ game.team2 }}</a></td>
+                <td>
+                    <!-- the host can open the game to change it; everyone else sees the game board -->
+                    {% if game.division.tournament.owner == user %}
+                    <a href="{% url 'MainApp:edit_game' game.id %}">{{ game.team1 }} vs {{ game.team2 }}</a>
+                    {% else %}
+                    {{ game.team1 }} vs {{ game.team2 }}
+                    {% endif %}
+                </td>
                 <td>{{ game.division }} <span class="badge">{{ game.division.get_game_type_display }}</span></td>
                 <td><a href="{% url 'MainApp:board' game.division.tournament.id %}">{{ game.division.tournament }}</a></td>
             </tr>

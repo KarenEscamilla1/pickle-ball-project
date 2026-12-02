@@ -7,7 +7,9 @@
         <h1>Tournaments</h1>
         <p class="subtitle">Every tournament you've added.</p>
     </div>
+    {% if is_host %}
     <a class="btn" href="{% url 'MainApp:new_tournament' %}"><i class="bi bi-plus-circle-fill"></i>New tournament</a>
+    {% endif %}
 </div>
 {% endblock page_header %}
 

@@ -1,0 +1,23 @@
+{% extends "mainapp/base.html" %}
+
+{% block content %}
+<div class="auth">
+    <div class="card auth-card">
+        <span class="icon-tile large"><i class="bi bi-box-arrow-in-right"></i></span>
+        <h1>Log in</h1>
+        <p class="subtitle">Welcome back to PikTour.</p>
+
+        <form action="{% url 'MainApp:login' %}" method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <!-- after logging in, go back to the page the user was trying to see -->
+            <input type="hidden" name="next" value="{{ next }}">
+            <button class="btn btn-block" name="submit"><i class="bi bi-box-arrow-in-right"></i>Log in</button>
+        </form>
+
+        <p class="muted auth-switch">
+            No account yet? <a href="{% url 'MainApp:signup' %}">Sign up</a>
+        </p>
+    </div>
+</div>
+{% endblock content %}
